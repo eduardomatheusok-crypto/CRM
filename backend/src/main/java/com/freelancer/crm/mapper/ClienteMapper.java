@@ -27,6 +27,13 @@ public final class ClienteMapper {
         entity.setTelefone(request.getTelefone());
     }
 
+    public static void patchEntity(Cliente entity, String nome, String empresa, String email, String telefone) {
+        if (nome != null) entity.setNome(nome);
+        if (empresa != null) entity.setEmpresa(empresa);
+        if (email != null) entity.setEmail(email);
+        if (telefone != null) entity.setTelefone(telefone);
+    }
+
     public static ClienteResponse toResponse(Cliente entity) {
         return ClienteResponse.builder()
                 .id(entity.getId())

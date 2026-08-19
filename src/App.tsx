@@ -7,12 +7,25 @@ import { KanbanBoard } from './components/KanbanBoard';
 import { ClientModal } from './components/ClientModal';
 import { ClientDrawer } from './components/ClientDrawer';
 import { FinanceDashboard } from './components/FinanceDashboard';
+import { LoginScreen } from './components/LoginScreen';
 import { Search, Filter, RefreshCw, Sparkles } from 'lucide-react';
 
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(storageService.getAuthToken()));
   const [activeTab, setActiveTab] = useState<'kanban' | 'finance' | 'dashboard'>('kanban');
+  const [dataMode, setDataMode] = useState<'local' | 'api'>('api');
   const [clients, setClients] = useState<Client[]>([]);
+  const [dashboard, setDashboard] = useState<{
+    totalClientes: number;
+    totalProjetos: number;
+    projetosAndamento: number;
+    projetosFinalizados: number;
+    valorPrevisto: number;
+    valorRecebido: number;
+    valorPendente: number;
+    receitaMensal: number;
+  } | null>(null);
   
   // Modals & Panels State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,8 +38,14 @@ function App() {
 
   // Load clients on initial mount
   useEffect(() => {
-    setClients(storageService.getClients());
-  }, []);
+    if (dataMode === 'api') {
+      storageService.loadClients().then(setClients);
+      storageService.api.fetchDashboard().then(setDashboard);
+    } else {
+      setClients(storageService.getClients());
+      setDashboard(null);
+    }
+  }, [dataMode]);
 
   const handleSaveClients = (newClients: Client[]) => {
     setClients(newClients);
@@ -34,7 +53,7 @@ function App() {
   };
 
   // Drag and Drop Update Stage
-  const handleUpdateClientStage = (clientId: string, newStage: Stage) => {
+  const handleUpdateClientStage = async (clientId: string, newStage: Stage) => {
     const updated = clients.map(c => {
       if (c.id === clientId) {
         // Log automatic transition in timeline history
@@ -80,6 +99,21 @@ function App() {
       return c;
     });
     handleSaveClients(updated);
+    const target = updated.find(c => c.id === clientId);
+    if (target) {
+      try {
+        await storageService.api.patchProjetoStatus(target.projectId ?? target.id, newStage === 'contact' ? 'NOVO_CONTATO' : newStage === 'negotiation' ? 'NEGOCIACAO' : newStage === 'development' ? 'EM_DESENVOLVIMENTO' : newStage === 'completed' ? 'FINALIZADO' : 'PAGO');
+        if (newStage === 'paid' && target.amountPaid === target.value) {
+          await storageService.api.registerPaymentRemote(target.projectId ?? target.id, {
+            valor: target.value,
+            dataPagamento: target.paymentDate ?? new Date().toISOString().split('T')[0],
+            formaPagamento: target.paymentMethod ?? 'pix'
+          });
+        }
+      } catch {
+        // Keep local state as fallback
+      }
+    }
 
     // Refresh active selected drawer context if open
     if (selectedClient && selectedClient.id === clientId) {
@@ -89,7 +123,7 @@ function App() {
   };
 
   // Add new client from Modal form
-  const handleAddClient = (clientData: Omit<Client, 'id' | 'avatarColor' | 'amountPaid'>) => {
+  const handleAddClient = async (clientData: Omit<Client, 'id' | 'avatarColor' | 'amountPaid'>) => {
     const gradientColors = [
       'from-violet-500 to-fuchsia-500',
       'from-cyan-500 to-blue-500',
@@ -109,9 +143,14 @@ function App() {
       paymentMethod: clientData.stage === 'paid' ? 'pix' : undefined,
       paymentDate: clientData.stage === 'paid' ? new Date().toISOString().split('T')[0] : undefined
     };
-
-    const updated = [newClient, ...clients];
-    handleSaveClients(updated);
+    try {
+      const remoteClient = await storageService.api.saveClientRemote(newClient);
+      const updated = [remoteClient, ...clients];
+      handleSaveClients(updated);
+    } catch {
+      const updated = [newClient, ...clients];
+      handleSaveClients(updated);
+    }
 
     // Create Initial Timeline Logger
     storageService.addTimelineEvent(
@@ -127,10 +166,22 @@ function App() {
   };
 
   // Update client details from Detail Drawer panel
-  const handleUpdateClient = (updatedClient: Client) => {
+  const handleUpdateClient = async (updatedClient: Client) => {
     const updated = clients.map(c => c.id === updatedClient.id ? updatedClient : c);
     handleSaveClients(updated);
     setSelectedClient(updatedClient);
+    try {
+      await storageService.api.patchWorkspaceRemote(updatedClient);
+      if (updatedClient.amountPaid > 0 && updatedClient.paymentDate) {
+        await storageService.api.registerPaymentRemote(updatedClient.projectId ?? updatedClient.id, {
+          valor: updatedClient.amountPaid,
+          dataPagamento: updatedClient.paymentDate,
+          formaPagamento: updatedClient.paymentMethod ?? 'pix'
+        });
+      }
+    } catch {
+      // Local fallback already persisted
+    }
   };
 
   // Delete client helper
@@ -160,6 +211,10 @@ function App() {
     });
   }, [clients, searchQuery, filterPriority]);
 
+  if (!isAuthenticated) {
+    return <LoginScreen onLoginSuccess={() => setIsAuthenticated(true)} />;
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans">
       
@@ -168,6 +223,8 @@ function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onAddClient={() => handleAddClientAtStage('contact')}
+        dataMode={dataMode}
+        setDataMode={setDataMode}
       />
 
       {/* Main Workspace Layout */}
@@ -176,7 +233,7 @@ function App() {
         {activeTab === 'kanban' ? (
           <>
             {/* Upper Dashboard Statistics overview */}
-            <DashboardStats clients={clients} />
+            <DashboardStats clients={clients} dashboard={dashboard} />
 
             {/* Sub-header Filter Toolbar */}
             <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -243,7 +300,7 @@ function App() {
           </>
         ) : (
           /* Financial View & Detailed spreadsheet log */
-          <FinanceDashboard clients={clients} />
+            <FinanceDashboard clients={clients} dashboard={dashboard} />
         )}
 
       </main>
@@ -254,6 +311,7 @@ function App() {
         onClose={() => setSelectedClient(null)}
         onUpdateClient={handleUpdateClient}
         onDeleteClient={handleDeleteClient}
+        dataMode={dataMode}
       />
 
       {/* Pop-up Add Client modal overlay */}

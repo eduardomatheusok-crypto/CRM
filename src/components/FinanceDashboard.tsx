@@ -4,15 +4,20 @@ import { CreditCard, TrendingUp, Sparkles, Clock, Search, Award } from 'lucide-r
 
 interface FinanceDashboardProps {
   clients: Client[];
+  dashboard?: {
+    valorPrevisto: number;
+    valorRecebido: number;
+    valorPendente: number;
+  } | null;
 }
 
-export const FinanceDashboard: React.FC<FinanceDashboardProps> = ({ clients }) => {
+export const FinanceDashboard: React.FC<FinanceDashboardProps> = ({ clients, dashboard }) => {
   const [searchTerm, setSearchTerm] = useState('');
   
   // Totals calculations
-  const totalForecasted = clients.reduce((acc, c) => acc + c.value, 0);
-  const totalReceived = clients.reduce((acc, c) => acc + c.amountPaid, 0);
-  const totalPending = totalForecasted - totalReceived;
+  const totalForecasted = dashboard?.valorPrevisto ?? clients.reduce((acc, c) => acc + c.value, 0);
+  const totalReceived = dashboard?.valorRecebido ?? clients.reduce((acc, c) => acc + c.amountPaid, 0);
+  const totalPending = dashboard?.valorPendente ?? (totalForecasted - totalReceived);
 
   // Additional Productivity Metrics
   const activeClients = clients.filter(c => c.stage !== 'completed' && c.stage !== 'paid');

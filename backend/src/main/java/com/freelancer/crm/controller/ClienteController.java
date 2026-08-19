@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -57,6 +58,16 @@ public class ClienteController {
             @PathVariable UUID id,
             @Valid @RequestBody ClienteRequest request) {
         return ResponseEntity.ok(clienteService.atualizar(id, request));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ClienteResponse> atualizarParcial(
+            @PathVariable UUID id,
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) String empresa,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String telefone) {
+        return ResponseEntity.ok(clienteService.atualizarParcial(id, nome, empresa, email, telefone));
     }
 
     @DeleteMapping("/{id}")

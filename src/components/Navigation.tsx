@@ -5,12 +5,16 @@ interface NavigationProps {
   activeTab: 'kanban' | 'finance' | 'dashboard';
   setActiveTab: (tab: 'kanban' | 'finance' | 'dashboard') => void;
   onAddClient: () => void;
+  dataMode: 'local' | 'api';
+  setDataMode: (mode: 'local' | 'api') => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
   activeTab,
   setActiveTab,
-  onAddClient
+  onAddClient,
+  dataMode,
+  setDataMode
 }) => {
   return (
     <header className="border-b border-zinc-800 bg-zinc-950/70 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -47,6 +51,22 @@ export const Navigation: React.FC<NavigationProps> = ({
         >
           <CreditCard className="h-4 w-4" />
           <span>Financeiro</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2 bg-zinc-900/60 border border-zinc-800/80 p-1.5 rounded-xl">
+        <span className="text-[10px] uppercase tracking-wider text-zinc-500 px-2">Modo</span>
+        <button
+          onClick={() => setDataMode('local')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${dataMode === 'local' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+        >
+          Local
+        </button>
+        <button
+          onClick={() => setDataMode('api')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${dataMode === 'api' ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+        >
+          API
         </button>
       </div>
 

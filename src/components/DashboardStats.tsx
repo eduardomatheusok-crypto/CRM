@@ -4,16 +4,26 @@ import { Users, Play, CheckCircle2, DollarSign, Calendar, TrendingUp } from 'luc
 
 interface DashboardStatsProps {
   clients: Client[];
+  dashboard?: {
+    totalClientes: number;
+    totalProjetos: number;
+    projetosAndamento: number;
+    projetosFinalizados: number;
+    valorPrevisto: number;
+    valorRecebido: number;
+    valorPendente: number;
+    receitaMensal: number;
+  } | null;
 }
 
-export const DashboardStats: React.FC<DashboardStatsProps> = ({ clients }) => {
-  const totalClients = clients.length;
-  const inProgress = clients.filter(c => c.stage === 'development' || c.stage === 'negotiation').length;
+export const DashboardStats: React.FC<DashboardStatsProps> = ({ clients, dashboard }) => {
+  const totalClients = dashboard?.totalClientes ?? clients.length;
+  const inProgress = dashboard?.projetosAndamento ?? clients.filter(c => c.stage === 'development' || c.stage === 'negotiation').length;
   
   // Financial calculations
-  const totalForecasted = clients.reduce((acc, c) => acc + c.value, 0);
-  const totalReceived = clients.reduce((acc, c) => acc + c.amountPaid, 0);
-  const totalPending = totalForecasted - totalReceived;
+  const totalForecasted = dashboard?.valorPrevisto ?? clients.reduce((acc, c) => acc + c.value, 0);
+  const totalReceived = dashboard?.valorRecebido ?? clients.reduce((acc, c) => acc + c.amountPaid, 0);
+  const totalPending = dashboard?.valorPendente ?? (totalForecasted - totalReceived);
 
   // Next due dates
   const activeClients = clients.filter(c => c.stage !== 'completed' && c.stage !== 'paid');
@@ -24,7 +34,13 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({ clients }) => {
   const largestProject = clients.reduce((max, c) => c.value > max.value ? c : max, clients[0] || { value: 0, name: 'Nenhum' });
 
   // Simple stage analytics
-  const stagesCount = {
+  const stagesCount = dashboard ? {
+    contact: 0,
+    negotiation: dashboard.projetosAndamento,
+    development: 0,
+    completed: dashboard.projetosFinalizados,
+    paid: 0,
+  } : {
     contact: clients.filter(c => c.stage === 'contact').length,
     negotiation: clients.filter(c => c.stage === 'negotiation').length,
     development: clients.filter(c => c.stage === 'development').length,

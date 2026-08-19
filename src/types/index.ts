@@ -4,6 +4,7 @@ export type PaymentMethod = 'pix' | 'card' | 'cash' | 'transfer';
 
 export interface Client {
   id: string;
+  projectId?: string;
   name: string;
   company?: string;
   email: string;

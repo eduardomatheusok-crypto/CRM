@@ -56,6 +56,14 @@ public class ClienteService {
     }
 
     @Transactional
+    public ClienteResponse atualizarParcial(UUID id, String nome, String empresa, String email, String telefone) {
+        Cliente cliente = buscarEntidadePorId(id);
+        ClienteMapper.patchEntity(cliente, nome, empresa, email, telefone);
+        Cliente clienteAtualizado = clienteRepository.save(cliente);
+        return ClienteMapper.toResponse(clienteAtualizado);
+    }
+
+    @Transactional
     public void deletar(UUID id) {
         Cliente cliente = buscarEntidadePorId(id);
         clienteRepository.delete(cliente);

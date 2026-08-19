@@ -84,6 +84,25 @@ public class ProjetoService {
     }
 
     @Transactional
+    public ProjetoResponse atualizarStatus(UUID id, StatusProjeto status) {
+        Projeto projeto = buscarEntidadePorId(id);
+        projeto.setStatus(status);
+        return ProjetoMapper.toResponse(projetoRepository.save(projeto));
+    }
+
+    @Transactional
+    public ProjetoResponse atualizarFinanceiro(UUID id, java.math.BigDecimal valor, java.util.UUID clienteId) {
+        Projeto projeto = buscarEntidadePorId(id);
+        if (clienteId != null && !projeto.getCliente().getId().equals(clienteId)) {
+            projeto.setCliente(clienteService.buscarEntidadePorId(clienteId));
+        }
+        if (valor != null) {
+            projeto.setValor(valor);
+        }
+        return ProjetoMapper.toResponse(projetoRepository.save(projeto));
+    }
+
+    @Transactional
     public void deletar(UUID id) {
         Projeto projeto = buscarEntidadePorId(id);
         projetoRepository.delete(projeto);
