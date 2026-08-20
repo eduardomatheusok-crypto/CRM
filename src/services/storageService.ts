@@ -196,6 +196,21 @@ export const storageService = {
     return data as { token: string; type: string; username: string };
   },
 
+  register: async (name: string, email: string, password: string) => {
+    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, username: email, password })
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message ?? 'Falha ao criar conta. Tente novamente.');
+    }
+
+    return res.json();
+  },
+
   fetchNotesRemote: async (clientId: string): Promise<ClientNote[]> => {
     const res = await apiFetch(`${API_BASE_URL}/notas/cliente/${clientId}`);
     if (!res.ok) throw new Error('Falha ao buscar notas');

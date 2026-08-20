@@ -211,6 +211,11 @@ function App() {
     });
   }, [clients, searchQuery, filterPriority]);
 
+  const handleLogout = () => {
+    storageService.clearAuthToken();
+    setIsAuthenticated(false);
+  };
+
   if (!isAuthenticated) {
     return <LoginScreen onLoginSuccess={() => setIsAuthenticated(true)} />;
   }
@@ -223,6 +228,7 @@ function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onAddClient={() => handleAddClientAtStage('contact')}
+        onLogout={handleLogout}
         dataMode={dataMode}
         setDataMode={setDataMode}
       />

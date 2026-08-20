@@ -1,10 +1,11 @@
 import React from 'react';
-import { Users, CreditCard, Plus } from 'lucide-react';
+import { Users, CreditCard, Plus, LogOut } from 'lucide-react';
 
 interface NavigationProps {
   activeTab: 'kanban' | 'finance' | 'dashboard';
   setActiveTab: (tab: 'kanban' | 'finance' | 'dashboard') => void;
   onAddClient: () => void;
+  onLogout: () => void;
   dataMode: 'local' | 'api';
   setDataMode: (mode: 'local' | 'api') => void;
 }
@@ -13,6 +14,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   activeTab,
   setActiveTab,
   onAddClient,
+  onLogout,
   dataMode,
   setDataMode
 }) => {
@@ -70,13 +72,24 @@ export const Navigation: React.FC<NavigationProps> = ({
         </button>
       </div>
 
-      <button
-        onClick={onAddClient}
-        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 shadow-lg shadow-indigo-600/20 active:scale-[0.98]"
-      >
-        <Plus className="h-4 w-4" />
-        <span>Novo Cliente</span>
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onAddClient}
+          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 shadow-lg shadow-indigo-600/20 active:scale-[0.98]"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Novo Cliente</span>
+        </button>
+
+        <button
+          onClick={onLogout}
+          title="Sair"
+          className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 border border-zinc-700 active:scale-[0.98]"
+        >
+          <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline">Sair</span>
+        </button>
+      </div>
     </header>
   );
 };
